@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Navicontrol — Hệ Thống Khởi Tạo Hồ Sơ Giám Định Cát Nhập Khẩu</title>
+  <meta
+    name="description"
+    content="Ứng dụng tự động trích xuất dữ liệu tờ khai hải quan ECUS5/VNACCS (.xlsx) và khởi tạo trọn bộ 4 biểu mẫu Word (.docx) giám định số/khối lượng, phẩm chất và yêu cầu phân tích mẫu theo chuẩn Navicontrol."
+  />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="/static/index.css" />
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand-block">
+        <div class="brand-mark" aria-hidden="true">NV</div>
+        <div class="brand-titles">
+          <h1>Navicontrol — Khởi Tạo Hồ Sơ Giám Định Cát Nhập Khẩu</h1>
+          <p class="brand-subtitle">
+            Trích xuất tự động tờ khai ECUS5 (sheet <span class="mono">TKN</span>) sang 4 biểu mẫu Word chuẩn nhóm HB &amp; TL
+          </p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button id="btn-trigger-upload" type="button" class="btn btn-secondary">
+          + Tải file Excel (.xlsx)
+        </button>
+        <button id="btn-clear-all" type="button" class="btn btn-ghost hidden">
+          Xóa danh sách
+        </button>
+        <button id="btn-export-all-zip" type="button" class="btn btn-primary" disabled>
+          Xuất toàn bộ hồ sơ (.ZIP)
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <input
+    id="input-excel-files"
+    type="file"
+    accept=".xlsx,.pdf"
+    multiple
+    class="hidden"
+  />
+  <input
+    id="input-lab-pdf"
+    type="file"
+    accept=".pdf"
+    class="hidden"
+  />
+
+  <main class="app-main">
+    <!-- File Dropzone -->
+    <section id="intake-dropzone" class="intake-zone" aria-label="Khu vực tải file tờ khai Excel">
+      <div class="intake-copy">
+        <p class="intake-title">Kéo thả một hoặc nhiều file Excel tờ khai hải quan (.xlsx) vào đây</p>
+        <p class="intake-desc">
+          Tự động nhận diện nhóm <strong>Hòa Bình (HB — Thường Phước)</strong> và <strong>Thắng Thắng Lợi (TL — Vĩnh Xương)</strong>, tách hợp đồng từ ô <span class="mono">D64</span>, thể tích <span class="mono">V147</span> (m³) và đọc kèm PDF thử nghiệm <span class="mono">26LAB...pdf</span>.
+        </p>
+      </div>
+      <div class="intake-cta-row">
+        <button id="btn-dropzone-select" type="button" class="btn btn-accent">
+          Chọn file Excel từ máy tính
+        </button>
+      </div>
+    </section>
+
+    <!-- Overview shown when empty -->
+    <section id="empty-overview" class="mapping-overview">
+      <h2>Bộ 4 tài liệu Word (.docx) được khởi tạo tự động cho mỗi tờ khai</h2>
+      <div class="doc-list-grid">
+        <div class="doc-spec-item">
+          <div class="doc-spec-num">BIỂU MẪU 01</div>
+          <div class="doc-spec-title">Giấy đăng ký giám định</div>
+          <p class="doc-spec-desc">
+            Điền tự động thương nhân NK, số tờ khai, Invoice/Packing List/B/L, hợp đồng (<span class="mono">D64</span>), sà lan, thể tích khai báo và sổ đăng ký <span class="mono">26NK-AG.../SL-PC</span>.
+          </p>
+        </div>
+        <div class="doc-spec-item">
+          <div class="doc-spec-num">BIỂU MẪU 02</div>
+          <div class="doc-spec-title">Chứng thư số / khối lượng</div>
+          <p class="doc-spec-desc">
+            Điền số chứng thư <span class="mono">/SL</span>, ký hiệu <span class="mono">m³</span> superscript, bảng thể tích thực đo (<span class="mono">Khai báo − 1 &lt; Thực đo &lt; Khai báo</span>) và dòng <em>Bằng chữ</em> tiếng Việt.
+          </p>
+        </div>
+        <div class="doc-spec-item">
+          <div class="doc-spec-num">BIỂU MẪU 03</div>
+          <div class="doc-spec-title">Chứng thư phẩm chất</div>
+          <p class="doc-spec-desc">
+            Điền số chứng thư <span class="mono">/PC</span>, ký hiệu <span class="mono">m³</span> superscript, ngày lấy mẫu hiện tại, ngày phát hành (+2 ngày), nguồn gốc mẫu sà lan và phiếu kết quả <span class="mono">VILAS 1481</span>.
+          </p>
+        </div>
+        <div class="doc-spec-item">
+          <div class="doc-spec-num">BIỂU MẪU 04</div>
+          <div class="doc-spec-title">Yêu cầu phân tích mẫu</div>
+          <p class="doc-spec-desc">
+            Điền tên mẫu hàng, số yêu cầu <span class="mono">26NK-AG...</span>, mã mẫu phân tích nội bộ <span class="mono">(236)</span>, ngày yêu cầu hiện tại và người đại diện đơn vị yêu cầu.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Batch Toolbar (visible when records > 0) -->
+    <section id="batch-toolbar" class="batch-toolbar hidden" aria-label="Công cụ xử lý hàng loạt">
+      <div class="batch-group">
+        <span class="batch-label">Đánh mã hồ sơ liên tiếp:</span>
+        <input
+          id="batch-prefix-input"
+          type="text"
+          class="input mono w-small"
+          value="26NK-AG"
+          title="Tiền tố chứng thư"
+          aria-label="Tiền tố chứng thư"
+        />
+        <input
+          id="batch-start-code"
+          type="text"
+          class="input mono w-small"
+          value="11404"
+          placeholder="VD: 11404"
+          aria-label="Mã hồ sơ bắt đầu"
+        />
+        <button id="btn-apply-batch-code" type="button" class="btn btn-secondary btn-sm">
+          Đánh số cả lô
+        </button>
+      </div>
+
+      <div class="batch-group">
+        <span class="batch-label">File xuất trong ZIP:</span>
+        <div class="doc-filter-checks">
+          <label class="check-pill">
+            <input id="chk-doc-gdk" type="checkbox" value="giay_dang_ky" checked />
+            ① Đăng ký
+          </label>
+          <label class="check-pill">
+            <input id="chk-doc-ctkl" type="checkbox" value="chung_thu_kl" checked />
+            ② Khối lượng
+          </label>
+          <label class="check-pill">
+            <input id="chk-doc-ctpc" type="checkbox" value="chung_thu_pc" checked />
+            ③ Phẩm chất
+          </label>
+          <label class="check-pill">
+            <input id="chk-doc-ycpt" type="checkbox" value="yeu_cau_pt" checked />
+            ④ Yêu cầu PT
+          </label>
+        </div>
+      </div>
+    </section>
+
+    <!-- Split Master-Detail Workbench -->
+    <section id="workbench" class="workbench hidden">
+      <!-- Left Pane: Shipment List -->
+      <aside class="shipment-list-panel" aria-label="Danh sách lô hàng tờ khai">
+        <div class="panel-header">
+          <h2 class="panel-title">Danh sách tờ khai</h2>
+          <span id="shipment-count-badge" class="count-badge">0 lô</span>
+        </div>
+        <div id="shipment-list-container" class="shipment-list-scroll"></div>
+      </aside>
+
+      <!-- Right Pane: Active Shipment Dossier Editor -->
+      <article id="dossier-editor" class="dossier-editor-panel" aria-label="Chi tiết hồ sơ giám định">
+        <div class="editor-top-bar">
+          <div class="editor-headline-row">
+            <div class="editor-title-group">
+              <h2>
+                <span id="active-folder-title" class="mono">11426-01 SALAN</span>
+                <span id="active-group-badge" class="group-tag hb">HB · THƯỜNG PHƯỚC</span>
+              </h2>
+              <p id="active-source-meta" class="editor-meta-line">
+                File nguồn: HB_GG4280_108893487360.xlsx
+              </p>
+            </div>
+
+            <button id="btn-dl-current-zip" type="button" class="btn btn-accent">
+              Tải trọn bộ 4 file lô này (.ZIP)
+            </button>
+          </div>
+
+          <div class="doc-download-bar">
+            <button id="btn-dl-dang-ky" type="button" class="btn btn-doc">
+              ① Giấy đăng ký (.docx)
+            </button>
+            <button id="btn-dl-chung-thu-kl" type="button" class="btn btn-doc">
+              ② Chứng thư Số/KL (.docx)
+            </button>
+            <button id="btn-dl-chung-thu-pc" type="button" class="btn btn-doc">
+              ③ Chứng thư Phẩm chất (.docx)
+            </button>
+            <button id="btn-dl-yeu-cau-pt" type="button" class="btn btn-doc">
+              ④ Yêu cầu PT mẫu (.docx)
+            </button>
+          </div>
+        </div>
+
+        <div class="editor-body">
+          <!-- Section 1: Dossier ID & Customs Declaration Info -->
+          <div class="form-section">
+            <div class="section-heading-row">
+              <h3 class="section-heading">1. Mã hồ sơ &amp; Thông tin tờ khai hải quan / vận tải</h3>
+              <span class="source-legend">Ô xanh nhạt = Dữ liệu nghiệp vụ ngoài tờ khai (cần kiểm tra)</span>
+            </div>
+
+            <div class="field-grid">
+              <div class="field col-3">
+                <label for="f-ma-ho-so">
+                  Mã hồ sơ (Thư mục) <span class="ext-badge">Ngoài Excel</span>
+                </label>
+                <input id="f-ma-ho-so" type="text" class="input mono highlight-ext" />
+              </div>
+
+              <div class="field col-3">
+                <label for="f-tien-to">
+                  Tiền tố số CT (năm+NK-AG) <span class="ext-badge">Theo năm</span>
+                </label>
+                <input
+                  id="f-tien-to"
+                  type="text"
+                  class="input mono highlight-ext"
+                  placeholder="VD: 26NK-AG, 27NK-AG"
+                />
+              </div>
+
+              <div class="field col-3">
+                <label for="f-nhom">
+                  Mẫu biểu áp dụng <span class="cell-ref">H10 / U31</span>
+                </label>
+                <select id="f-nhom" class="select">
+                  <option value="HB">Nhóm HB — Hòa Bình (Thường Phước)</option>
+                  <option value="TL">Nhóm TL — Thắng Thắng Lợi (Vĩnh Xương)</option>
+                </select>
+              </div>
+
+              <div class="field col-3">
+                <label for="f-so-phuong-tien">
+                  Số hiệu sà lan <span class="cell-ref">TKN!Z34</span>
+                </label>
+                <input id="f-so-phuong-tien" type="text" class="input mono" />
+              </div>
+
+              <div class="field col-4">
+                <label for="f-so-to-khai">
+                  Số tờ khai hải quan <span class="cell-ref">TKN!E4</span>
+                </label>
+                <input id="f-so-to-khai" type="text" class="input mono" />
+              </div>
+
+              <div class="field col-2">
+                <label for="f-ngay-to-khai">
+                  Ngày đăng ký <span class="cell-ref">TKN!G8</span>
+                </label>
+                <input id="f-ngay-to-khai" type="text" class="input mono" />
+              </div>
+
+              <div class="field col-4">
+                <label for="f-so-van-don">
+                  Số Vận đơn / Invoice / PL <span class="cell-ref">TKN!D31</span>
+                </label>
+                <input id="f-so-van-don" type="text" class="input mono" />
+              </div>
+
+              <div class="field col-2">
+                <label for="f-ngay-hoa-don">
+                  Ngày phát hành HĐ <span class="cell-ref">TKN!J43</span>
+                </label>
+                <input id="f-ngay-hoa-don" type="text" class="input mono" />
+              </div>
+
+              <div class="field col-6">
+                <label for="f-ten-dn-upper">
+                  Tên thương nhân nhập khẩu (In hoa) <span class="cell-ref">TKN!H11</span>
+                </label>
+                <input id="f-ten-dn-upper" type="text" class="input" />
+              </div>
+
+              <div class="field col-6">
+                <label for="f-ten-dn-prose">
+                  Tên thương nhân trong đoạn văn <span class="cell-ref">Title Case</span>
+                </label>
+                <input id="f-ten-dn-prose" type="text" class="input" />
+              </div>
+
+              <div class="field col-6">
+                <label for="f-hop-dong">
+                  Hợp đồng thương mại (Số &amp; Ngày) <span class="cell-ref">TKN!D64</span>
+                </label>
+                <input
+                  id="f-hop-dong"
+                  type="text"
+                  class="input mono"
+                  placeholder="VD: GGD-S/TXK/2025-01 ngày 17/07/2025"
+                />
+              </div>
+
+              <div class="field col-6">
+                <label for="f-ten-hang-upper">
+                  Mô tả hàng hóa <span class="cell-ref">TKN!G144</span>
+                </label>
+                <input id="f-ten-hang-upper" type="text" class="input" />
+              </div>
+
+              <div class="field col-6">
+                <label for="f-dia-diem-xep-hang">
+                  Địa điểm xếp hàng <span class="cell-ref">TKN!Z32 + X154</span>
+                </label>
+                <input id="f-dia-diem-xep-hang" type="text" class="input" />
+              </div>
+
+              <div class="field col-6">
+                <label for="f-dia-diem-do-hang-upper">
+                  Địa điểm dỡ hàng / giám định <span class="cell-ref">TKN!U31</span>
+                </label>
+                <input id="f-dia-diem-do-hang-upper" type="text" class="input" />
+              </div>
+            </div>
+
+            <div class="cert-preview-strip">
+              <span>Sổ đăng ký (File ①): <strong id="prev-so-dk">26NK-AG11426/SL-PC</strong></span>
+              <span>CT Khối lượng (File ②): <strong id="prev-so-sl">26NK-AG11426/SL</strong></span>
+              <span>CT Phẩm chất (File ③): <strong id="prev-so-pc">26NK-AG11426/PC</strong></span>
+              <span>Yêu cầu PT (File ④): <strong id="prev-so-yc">26NK-AG11426</strong></span>
+            </div>
+          </div>
+
+          <!-- Section 2: Volume Measurement, Dates, Sample Code & Representative -->
+          <div class="form-section">
+            <div class="section-heading-row">
+              <h3 class="section-heading">2. Số / Khối lượng thực đo, Mã mẫu &amp; Nhân sự ký</h3>
+              <span class="source-legend">Quy tắc: Khai báo − 1 &lt; Thể tích thực đo &lt; Khai báo</span>
+            </div>
+
+            <div class="field-grid">
+              <div class="field col-3 align-top">
+                <label for="f-kl-khai-bao-m3">
+                  Thể tích khai báo (m³) <span class="cell-ref">TKN!V147</span>
+                </label>
+                <input id="f-kl-khai-bao-m3" type="text" class="input mono" />
+              </div>
+
+              <div class="field col-3 align-top">
+                <label for="f-khoi-luong-tan">
+                  Trọng lượng Gross (Tấn) <span class="cell-ref">TKN!K37</span>
+                </label>
+                <input id="f-khoi-luong-tan" type="text" class="input mono" readonly />
+              </div>
+
+              <div class="field col-3 align-top">
+                <label for="f-kl-thuc-do-m3">
+                  Thể tích thực đo (m³) <span class="ext-badge">File ②</span>
+                </label>
+                <input id="f-kl-thuc-do-m3" type="text" class="input mono highlight-ext" />
+                <span id="vol-range-hint" class="field-hint"></span>
+              </div>
+
+              <div class="field col-3 align-top">
+                <label for="f-ma-mau-pt">
+                  Mã mẫu nội bộ <span class="ext-badge">File ④</span>
+                </label>
+                <input id="f-ma-mau-pt" type="text" class="input mono highlight-ext" placeholder="VD: 236" />
+              </div>
+
+              <div class="field col-8">
+                <label for="f-bang-chu-thuc-do">
+                  Thực đo đọc bằng chữ (Tự động sinh khi sửa thể tích thực đo) <span class="ext-badge">File ②</span>
+                </label>
+                <input id="f-bang-chu-thuc-do" type="text" class="input highlight-ext" />
+              </div>
+
+              <div class="field col-4">
+                <label for="f-nguoi-yc-pt">
+                  Người đại diện YC PT (File ④) <span class="ext-badge">Nhân sự</span>
+                </label>
+                <input id="f-nguoi-yc-pt" type="text" class="input highlight-ext" />
+              </div>
+
+              <div class="date-grid-5">
+                <div class="field">
+                  <label for="f-ngay-tao-ct-sl">
+                    Ngày CT SL/KL (P01) <span class="ext-badge">Hôm nay</span>
+                  </label>
+                  <input id="f-ngay-tao-ct-sl" type="text" class="input mono highlight-ext" />
+                </div>
+
+                <div class="field">
+                  <label for="f-ngay-gd-sl">
+                    Ngày giám định SL <span class="ext-badge">Hôm nay</span>
+                  </label>
+                  <input id="f-ngay-gd-sl" type="text" class="input mono highlight-ext" />
+                </div>
+
+                <div class="field">
+                  <label for="f-ngay-lay-mau">
+                    Ngày lấy mẫu PC <span class="ext-badge">Hôm nay</span>
+                  </label>
+                  <input id="f-ngay-lay-mau" type="text" class="input mono highlight-ext" />
+                </div>
+
+                <div class="field">
+                  <label for="f-ngay-ct-pc">
+                    Ngày phát hành CT PC <span class="ext-badge">+2 ngày</span>
+                  </label>
+                  <input id="f-ngay-ct-pc" type="text" class="input mono highlight-ext" />
+                </div>
+
+                <div class="field">
+                  <label for="f-ngay-yc-pt">
+                    Ngày yêu cầu PT mẫu <span class="ext-badge">Hôm nay</span>
+                  </label>
+                  <input id="f-ngay-yc-pt" type="text" class="input mono highlight-ext" />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Section 3: Lab Test Certificate Info (VILAS 1481) -->
+          <div class="form-section">
+            <div class="section-heading-row">
+              <h3 class="section-heading">3. Thông tin phiếu kết quả thử nghiệm — VILAS 1481 (File ③)</h3>
+              <div class="batch-group">
+                <button id="btn-upload-lab-pdf" type="button" class="btn btn-secondary btn-sm">
+                  Đính kèm PDF Kết quả Lab (26LAB...pdf)
+                </button>
+              </div>
+            </div>
+
+            <div class="field-grid">
+              <div class="field col-6">
+                <label for="f-lab-so-phieu">
+                  Số phiếu kết quả thử nghiệm <span class="ext-badge">VILAS 1481</span>
+                </label>
+                <input id="f-lab-so-phieu" type="text" class="input mono highlight-ext" />
+              </div>
+
+              <div class="field col-6">
+                <label for="f-lab-ngay-phieu">
+                  Ngày phiếu thử nghiệm <span class="ext-badge">VILAS 1481</span>
+                </label>
+                <input id="f-lab-ngay-phieu" type="text" class="input mono highlight-ext" />
+              </div>
+            </div>
+          </div>
+        </div>
+      </article>
+    </section>
+  </main>
+
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
